@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Auditor Dashboard - SecureDevOps Control Plane</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <!-- Auditor Banner -->
+    <div class="card border-0 shadow-sm mb-4 text-white" style="background: linear-gradient(135deg, #0b4f6c 0%, #145da0 100%); border-radius: 14px;">
+        <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-info text-dark"><i class="bi bi-eye-fill me-1"></i> AUDITOR (ROLE_AUDITOR)</span>
+                    <span class="badge bg-light text-dark">Read-Only Compliance Oversight</span>
+                </div>
+                <h2 class="fw-bold mb-1">Auditor Compliance & Governance Dashboard</h2>
+                <p class="mb-0 opacity-75 small">
+                    Signed in as <strong th:text="${currentUsername}">auditor</strong> · Independent compliance review, risk assessment, immutable audit verification, and official PDF reporting.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:href="@{/auditor/compliance}" class="btn btn-light btn-sm rounded-pill px-3 fw-bold">
+                    <i class="bi bi-clipboard2-pulse me-1 text-primary"></i> Compliance Matrix
+                </a>
+                <a th:href="@{/reports/download(type='FULL_AUDIT')}" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-bold">
+                    <i class="bi bi-file-earmark-pdf-fill me-1"></i> Export Full Audit PDF
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Compliance KPI Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card p-3 border-start border-4 border-primary">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="card-title">Audited Projects</div>
+                        <div class="stat-value" id="stat-total-projects" th:text="${summary.totalProjects}">0</div>
+                        <div class="extra-small text-muted">Compliant: <strong class="text-success" th:text="${compliantProjectsCount}">0</strong></div>
+                    </div>
+                    <div class="fs-1 text-primary"><i class="bi bi-clipboard2-check"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3 border-start border-4 border-danger">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="card-title">Critical & High Risks</div>
+                        <div class="stat-value text-danger" th:text="${openRisksCount}">0</div>
+                        <div class="extra-small text-muted">Total findings: <span id="stat-total-vulns" th:text="${summary.totalVulnerabilities}">0</span></div>
+                    </div>
+                    <div class="fs-1 text-danger"><i class="bi bi-exclamation-octagon-fill"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3 border-start border-4 border-success">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="card-title">Remediation Rate</div>
+                        <div class="stat-value text-success" th:text="${remediationRate + '%'}">0%</div>
+                        <div class="extra-small text-muted">Resolved: <span id="stat-resolved" th:text="${summary.resolvedCount}">0</span></div>
+                    </div>
+                    <div class="fs-1 text-success"><i class="bi bi-patch-check-fill"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3 border-start border-4 border-info">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="card-title">Immutable Audit Events</div>
+                        <div class="stat-value text-info" th:text="${totalAuditEvents}">0</div>
+                        <div class="extra-small text-muted">Read-only compliance log</div>
+                    </div>
+                    <div class="fs-1 text-info"><i class="bi bi-journal-check"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auditor Module Row 1: Compliance Matrix + PDF Evidence Center -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="card stat-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-shield-check text-primary me-2"></i>Project Compliance Audit Matrix</h5>
+                    <a th:href="@{/auditor/compliance}" class="btn btn-sm btn-outline-primary">Full Matrix</a>
+                </div>
+                <div th:if="${#lists.isEmpty(complianceMatrix)}" class="empty-state py-4">
+                    <p class="text-muted mb-0">No projects registered for compliance auditing yet.</p>
+                </div>
+                <div th:if="${not #lists.isEmpty(complianceMatrix)}" class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Project</th>
+                            <th>Owner</th>
+                            <th>Crit/High</th>
+                            <th>Remediation</th>
+                            <th>Status</th>
+                            <th class="text-end">Inspect</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="row : ${complianceMatrix}">
+                            <td>
+                                <strong th:text="${row.projectName}">Project</strong>
+                                <div class="extra-small text-muted" th:text="${row.technology}">Java</div>
+                            </td>
+                            <td class="small" th:text="${row.owner}">admin</td>
+                            <td><span class="badge bg-danger" th:text="${row.openCriticalAndHigh}">0</span></td>
+                            <td class="small fw-bold text-success" th:text="${row.remediationRate + '%'}">0%</td>
+                            <td>
+                                <span class="badge bg-success" th:if="${row.complianceStatus == 'COMPLIANT'}">COMPLIANT</span>
+                                <span class="badge bg-warning text-dark" th:if="${row.complianceStatus == 'NEEDS_REVIEW'}">NEEDS REVIEW</span>
+                                <span class="badge bg-danger" th:if="${row.complianceStatus == 'AT_RISK'}">AT RISK</span>
+                            </td>
+                            <td class="text-end">
+                                <a th:href="@{/projects/{id}(id=${row.projectId})}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i> Audit</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card stat-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>Compliance Evidence Exports</h5>
+                    <a th:href="@{/reports}" class="btn btn-sm btn-outline-secondary">All Reports</a>
+                </div>
+                <div class="d-grid gap-2">
+                    <a th:href="@{/reports/download(type='FULL_AUDIT')}" class="btn btn-outline-dark text-start d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-file-earmark-pdf text-danger me-2"></i>Full Security Audit Report</span>
+                        <span class="badge bg-light text-dark border">PDF</span>
+                    </a>
+                    <a th:href="@{/reports/download(type='OWASP_COMPLIANCE')}" class="btn btn-outline-dark text-start d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-shield-check text-primary me-2"></i>OWASP Top 10 Compliance Report</span>
+                        <span class="badge bg-light text-dark border">PDF</span>
+                    </a>
+                    <a th:href="@{/reports/download(type='CWE_TOP_25')}" class="btn btn-outline-dark text-start d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-card-checklist text-warning me-2"></i>CWE Top 25 Assessment Report</span>
+                        <span class="badge bg-light text-dark border">PDF</span>
+                    </a>
+                    <a th:href="@{/reports/download(type='PIPELINE_SUMMARY')}" class="btn btn-outline-dark text-start d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-diagram-3 text-success me-2"></i>CI/CD Pipeline Governance Summary</span>
+                        <span class="badge bg-light text-dark border">PDF</span>
+                    </a>
+                </div>
+                <div class="alert alert-info py-2 px-3 mt-3 mb-0 extra-small">
+                    <i class="bi bi-lock-fill me-1"></i> Read-only compliance role: project modification, scan triggers, and system settings are disabled.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auditor Module Row 2: Exposure Charts + Immutable Audit Log Stream -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card stat-card p-3 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart-fill me-2 text-info"></i>OWASP Top 10 Compliance Exposure</h5>
+                <div style="height: 240px;">
+                    <canvas id="owaspChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card stat-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-journal-text text-info me-2"></i>Immutable Audit Log Trail</h5>
+                    <a th:href="@{/audit-logs}" class="btn btn-sm btn-outline-secondary">Full Trail</a>
+                </div>
+                <div th:if="${#lists.isEmpty(auditLogs)}" class="text-muted small p-3 text-center">No audit events recorded yet.</div>
+                <ul th:if="${not #lists.isEmpty(auditLogs)}" class="list-group list-group-flush">
+                    <li th:each="log : ${auditLogs}" class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <strong class="small text-primary" th:text="${log.action}">ACTION</strong>
+                            <div class="extra-small text-muted" th:text="${log.details}">Details</div>
+                            <div class="extra-small text-muted font-monospace" th:text="${#temporals.format(log.timestamp, 'yyyy-MM-dd HH:mm:ss')}">Timestamp</div>
+                        </div>
+                        <span class="badge bg-light text-dark border" th:text="${log.userName}">User</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        window.severityData = /*[[${summary.severityDistribution}]]*/ {};
+        window.owaspData = /*[[${summary.owaspDistribution}]]*/ {};
+        /*]]>*/
+    </script>
+</div>
+</body>
+</html>

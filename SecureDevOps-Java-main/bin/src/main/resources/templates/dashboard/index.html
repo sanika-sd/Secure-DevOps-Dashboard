@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Developer Dashboard - SecureDevOps Control Plane</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-primary"><i class="bi bi-code-slash me-1"></i> DEVELOPER (ROLE_DEVELOPER)</span>
+                <span class="badge bg-light text-dark border">Engineering Workspace</span>
+            </div>
+            <h2 class="fw-bold mb-1">Developer Security Dashboard</h2>
+            <p class="text-muted small mb-0">
+                Welcome, <strong th:text="${currentUsername}">developer</strong>. Track your projects, vulnerability findings, CI/CD builds, and deployment containers.
+            </p>
+        </div>
+        <div sec:authorize="hasAnyRole('ADMIN', 'DEVELOPER')">
+            <a th:href="@{/projects/new}" class="btn btn-primary shadow-sm rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i> + Create Project
+            </a>
+        </div>
+    </div>
+
+    <!-- Top Summary Metrics Cards Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card p-3 border-start border-4 border-primary">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="card-title">My Projects</div>
+                        <div class="stat-value" id="stat-total-projects" th:text="${summary.totalProjects}">0</div>
+                    </div>
+                    <div class="fs-1 text-primary"><i class="bi bi-folder2-open"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3 border-start border-4 border-danger">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="card-title">Total Vulnerabilities</div>
+                        <div class="stat-value text-danger" id="stat-total-vulns" th:text="${summary.totalVulnerabilities}">0</div>
+                    </div>
+                    <div class="fs-1 text-danger"><i class="bi bi-bug-fill"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3 border-start border-4 border-success">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="card-title">Resolved Findings</div>
+                        <div class="stat-value text-success" id="stat-resolved" th:text="${summary.resolvedCount}">0</div>
+                    </div>
+                    <div class="fs-1 text-success"><i class="bi bi-check-circle-fill"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3 border-start border-4 border-info">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="card-title">Running Containers</div>
+                        <div class="stat-value text-info" id="stat-containers" th:text="${summary.runningContainers}">0</div>
+                    </div>
+                    <div class="fs-1 text-info"><i class="bi bi-box-seam"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Severity Breakdown Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card p-3 text-center bg-white">
+                <span class="badge badge-critical py-2 px-3 mb-2">Critical</span>
+                <h3 class="fw-bold mb-0" id="stat-critical" th:text="${summary.criticalCount}">0</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3 text-center bg-white">
+                <span class="badge badge-high py-2 px-3 mb-2">High</span>
+                <h3 class="fw-bold mb-0" id="stat-high" th:text="${summary.highCount}">0</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3 text-center bg-white">
+                <span class="badge badge-medium py-2 px-3 mb-2">Medium</span>
+                <h3 class="fw-bold mb-0" id="stat-medium" th:text="${summary.mediumCount}">0</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3 text-center bg-white">
+                <span class="badge badge-low py-2 px-3 mb-2">Low</span>
+                <h3 class="fw-bold mb-0" id="stat-low" th:text="${summary.lowCount}">0</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card stat-card p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-pie-chart-fill me-2 text-primary"></i>Vulnerability Severity Distribution</h5>
+                <div style="height: 260px;">
+                    <canvas id="severityChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card stat-card p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart-fill me-2 text-info"></i>OWASP Top 10 Distribution</h5>
+                <div style="height: 260px;">
+                    <canvas id="owaspChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tables Row: Projects, Recent Scans, Recent Builds -->
+    <div class="row g-4 mb-4">
+        <!-- Projects Overview Table -->
+        <div class="col-md-6">
+            <div class="card stat-card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Project Status Overview</h5>
+                    <a th:href="@{/projects}" class="btn btn-sm btn-outline-secondary">View All</a>
+                </div>
+                <div th:if="${#lists.isEmpty(projects)}" class="empty-state py-4">
+                    <i class="bi bi-inbox empty-state-icon"></i>
+                    <p class="text-muted mb-0">No projects registered yet. Click <strong>+ Create Project</strong> to get started.</p>
+                </div>
+                <div th:if="${not #lists.isEmpty(projects)}" class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Tech</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="proj : ${projects}">
+                            <td>
+                                <strong th:text="${proj.name}">Project Name</strong>
+                                <div class="text-muted extra-small" th:text="${proj.defaultBranch}">main</div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border" th:text="${proj.technology}">Java</span></td>
+                            <td>
+                                <span class="badge bg-success" th:if="${proj.status.name() == 'ACTIVE'}">ACTIVE</span>
+                                <span class="badge bg-secondary" th:if="${proj.status.name() != 'ACTIVE'}" th:text="${proj.status}">STATUS</span>
+                            </td>
+                            <td>
+                                <a th:href="@{/projects/{id}(id=${proj.id})}" class="btn btn-sm btn-outline-primary">Details</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Builds & Audit Activity -->
+        <div class="col-md-6">
+            <div class="card stat-card p-3 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Recent CI/CD Pipeline Builds</h5>
+                    <a th:href="@{/pipelines}" class="btn btn-sm btn-outline-secondary">View Pipelines</a>
+                </div>
+                <div th:if="${#lists.isEmpty(recentBuilds)}" class="text-muted p-3 text-center">No recent builds found.</div>
+                <div th:if="${not #lists.isEmpty(recentBuilds)}" class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Build</th>
+                            <th>Project</th>
+                            <th>Status</th>
+                            <th>Duration</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="build : ${recentBuilds}">
+                            <td><strong th:text="'#' + ${build.buildNumber}">#1</strong></td>
+                            <td th:text="${build.project != null ? build.project.name : 'System'}">Project</td>
+                            <td>
+                                <span class="badge bg-success" th:if="${build.status.name() == 'SUCCESS'}">SUCCESS</span>
+                                <span class="badge bg-danger" th:if="${build.status.name() == 'FAILED'}">FAILED</span>
+                                <span class="badge bg-warning text-dark" th:if="${build.status.name() == 'IN_PROGRESS'}">IN_PROGRESS</span>
+                            </td>
+                            <td th:text="${build.durationSeconds + 's'}">12s</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card stat-card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Recent Audit Activity</h5>
+                    <a th:href="@{/audit-logs}" class="btn btn-sm btn-outline-secondary">Audit Logs</a>
+                </div>
+                <div th:if="${#lists.isEmpty(auditLogs)}" class="text-muted p-3 text-center">No recent audit activity found.</div>
+                <ul th:if="${not #lists.isEmpty(auditLogs)}" class="list-group list-group-flush">
+                    <li th:each="log : ${auditLogs}" class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <strong class="small text-primary" th:text="${log.action}">ACTION</strong>
+                            <div class="extra-small text-muted" th:text="${log.details}">Details</div>
+                            <div class="extra-small text-muted font-monospace" th:text="${#temporals.format(log.timestamp, 'yyyy-MM-dd HH:mm:ss')}">Time</div>
+                        </div>
+                        <span class="badge bg-light text-dark border" th:text="${log.userName}">developer</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inline JavaScript Data Injection for Chart.js -->
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        window.severityData = /*[[${summary.severityDistribution}]]*/ {};
+        window.owaspData = /*[[${summary.owaspDistribution}]]*/ {};
+        /*]]>*/
+    </script>
+</div>
+</body>
+</html>

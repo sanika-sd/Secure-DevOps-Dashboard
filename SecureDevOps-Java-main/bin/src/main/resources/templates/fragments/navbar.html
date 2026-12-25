@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<nav th:fragment="navbar" class="navbar navbar-expand-lg top-navbar px-4 py-2 border-bottom">
+    <div class="container-fluid">
+        <div class="d-flex align-items-center gap-2">
+            <span class="navbar-brand font-weight-bold text-dark fs-5 mb-0">DevSecOps Control Plane</span>
+            <span class="badge bg-danger" sec:authorize="hasRole('ADMIN')">ADMIN CONSOLE</span>
+            <span class="badge bg-info text-dark" sec:authorize="hasRole('AUDITOR')">AUDITOR MODE</span>
+            <span class="badge bg-primary" sec:authorize="hasRole('DEVELOPER')">DEVELOPER WORKSPACE</span>
+        </div>
+        
+        <div class="d-flex align-items-center gap-3">
+            <a th:href="@{/admin/users}" class="btn btn-outline-danger btn-sm rounded-pill px-3 shadow-sm" sec:authorize="hasRole('ADMIN')">
+                <i class="bi bi-people-fill me-1"></i>User & RBAC
+            </a>
+            <a th:href="@{/auditor/compliance}" class="btn btn-outline-info btn-sm rounded-pill px-3 shadow-sm" sec:authorize="hasRole('AUDITOR')">
+                <i class="bi bi-clipboard2-pulse me-1"></i>Compliance Matrix
+            </a>
+            <a th:href="@{/projects/new}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm" sec:authorize="hasAnyRole('ADMIN', 'DEVELOPER')">
+                <i class="bi bi-plus-lg me-1"></i>+ Create Project
+            </a>
+            
+            <div class="dropdown" sec:authorize="isAuthenticated()">
+                <button class="btn btn-light btn-sm dropdown-toggle rounded-pill px-3 border" type="button" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-person-circle me-1"></i> <span sec:authentication="name">User</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userMenu">
+                    <li><span class="dropdown-item-text text-muted small">Role: <strong sec:authentication="principal.authorities">ROLE</strong></span></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <form th:action="@{/logout}" method="post">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                            <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-1"></i> Logout</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</nav>
+</body>
+</html>

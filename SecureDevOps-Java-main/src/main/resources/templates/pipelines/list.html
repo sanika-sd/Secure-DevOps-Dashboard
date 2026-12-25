@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>CI/CD Pipelines - SecureDevOps Control Plane</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">CI/CD Pipeline Management</h2>
+            <p class="text-muted small mb-0">Monitor 8-stage pipeline executions, build history, and Jenkins automated security triggers.</p>
+        </div>
+    </div>
+
+    <!-- Trigger Build Action Bar -->
+    <div class="card stat-card p-4 mb-4 bg-white" sec:authorize="hasAnyRole('ADMIN', 'DEVELOPER')">
+        <h5 class="fw-bold mb-3"><i class="bi bi-rocket-takeoff-fill text-primary me-2"></i>Trigger On-Demand Pipeline Execution</h5>
+        <div class="row g-3">
+            <div th:each="proj : ${projects}" class="col-md-4">
+                <div class="p-3 border rounded-3 bg-light d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong th:text="${proj.name}">Project Name</strong>
+                        <div class="text-muted small" th:text="${proj.jenkinsJobName != null ? proj.jenkinsJobName : 'Default Job'}">Job</div>
+                    </div>
+                    <form th:action="@{/pipelines/trigger/{projectId}(projectId=${proj.id})}" method="post">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm">
+                            <i class="bi bi-play-fill me-1"></i> Trigger
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pipeline History Table -->
+    <div class="card stat-card p-4">
+        <h5 class="fw-bold mb-3">Pipeline Build Execution Log</h5>
+        <div th:if="${#lists.isEmpty(builds)}" class="empty-state py-5">
+            <i class="bi bi-diagram-3 empty-state-icon"></i>
+            <h4>No Pipeline Builds Recorded</h4>
+        </div>
+        <div th:if="${not #lists.isEmpty(builds)}" class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Build #</th>
+                    <th>Project Name</th>
+                    <th>Jenkins Job</th>
+                    <th>Status</th>
+                    <th>Start Time</th>
+                    <th>Duration</th>
+                    <th>Triggered By</th>
+                    <th class="text-end">Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="build : ${builds}">
+                    <td><strong th:text="'#' + ${build.buildNumber}">#1</strong></td>
+                    <td th:text="${build.project != null ? build.project.name : 'System'}">Project</td>
+                    <td class="font-monospace small" th:text="${build.jenkinsJobName}">job-name</td>
+                    <td>
+                        <span class="badge bg-success" th:if="${build.status.name() == 'SUCCESS'}">SUCCESS</span>
+                        <span class="badge bg-danger" th:if="${build.status.name() == 'FAILED'}">FAILED</span>
+                        <span class="badge bg-warning text-dark" th:if="${build.status.name() == 'IN_PROGRESS'}">IN_PROGRESS</span>
+                    </td>
+                    <td th:text="${#temporals.format(build.startTime, 'yyyy-MM-dd HH:mm:ss')}">Time</td>
+                    <td th:text="${build.durationSeconds + 's'}">18s</td>
+                    <td th:text="${build.triggeredBy}">admin</td>
+                    <td class="text-end">
+                        <a th:href="@{/pipelines/{id}(id=${build.id})}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i> View 8 Stages</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

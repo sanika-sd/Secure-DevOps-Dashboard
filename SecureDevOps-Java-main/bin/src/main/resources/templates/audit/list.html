@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Audit Logs - SecureDevOps Control Plane</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">System Audit Log Trail</h2>
+            <p class="text-muted small mb-0">Immutable event stream of security scan executions, finding resolutions, project modifications, and user actions.</p>
+        </div>
+    </div>
+
+    <div class="card stat-card p-4">
+        <div th:if="${#lists.isEmpty(auditLogs)}" class="empty-state py-5">
+            <i class="bi bi-journal-text empty-state-icon"></i>
+            <h4>No Audit Log Records Found</h4>
+        </div>
+
+        <div th:if="${not #lists.isEmpty(auditLogs)}" class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Timestamp</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Details</th>
+                    <th>Project ID</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="log : ${auditLogs}">
+                    <td class="font-monospace small" th:text="${#temporals.format(log.timestamp, 'yyyy-MM-dd HH:mm:ss')}">Timestamp</td>
+                    <td><span class="badge bg-light text-dark border" th:text="${log.userName}">User</span></td>
+                    <td><strong class="text-primary" th:text="${log.action}">ACTION</strong></td>
+                    <td class="small" th:text="${log.details}">Action details...</td>
+                    <td class="font-monospace small" th:text="${log.projectId != null ? log.projectId : 'N/A'}">p-1001</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Security Findings - SecureDevOps Control Plane</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Security Findings & SAST Inventory</h2>
+            <p class="text-muted small mb-0">Search, filter, inspect, and resolve static and dynamic security vulnerabilities.</p>
+        </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card stat-card p-3 mb-4">
+        <form th:action="@{/findings}" method="get" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Filter by Project</label>
+                <select name="projectId" class="form-select form-select-sm">
+                    <option value="">-- All Projects --</option>
+                    <option th:each="p : ${projects}" th:value="${p.id}" th:text="${p.name}" th:selected="${p.id == selectedProject}">Project</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Severity</label>
+                <select name="severity" class="form-select form-select-sm">
+                    <option value="">-- All Severities --</option>
+                    <option value="CRITICAL" th:selected="${selectedSeverity != null and selectedSeverity.name() == 'CRITICAL'}">CRITICAL</option>
+                    <option value="HIGH" th:selected="${selectedSeverity != null and selectedSeverity.name() == 'HIGH'}">HIGH</option>
+                    <option value="MEDIUM" th:selected="${selectedSeverity != null and selectedSeverity.name() == 'MEDIUM'}">MEDIUM</option>
+                    <option value="LOW" th:selected="${selectedSeverity != null and selectedSeverity.name() == 'LOW'}">LOW</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">-- All Statuses --</option>
+                    <option value="OPEN" th:selected="${selectedStatus != null and selectedStatus.name() == 'OPEN'}">OPEN</option>
+                    <option value="RESOLVED" th:selected="${selectedStatus != null and selectedStatus.name() == 'RESOLVED'}">RESOLVED</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-funnel"></i> Filter</button>
+                <a th:href="@{/findings}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-counterclockwise"></i> Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Findings Table Card -->
+    <div class="card stat-card p-4">
+        <div th:if="${#lists.isEmpty(findingsPage.content)}" class="empty-state py-5">
+            <i class="bi bi-shield-check empty-state-icon text-success"></i>
+            <h4>No Security Findings Found</h4>
+            <p class="text-muted">No vulnerability records match your selected query criteria.</p>
+        </div>
+
+        <div th:if="${not #lists.isEmpty(findingsPage.content)}" class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Title & Description</th>
+                    <th>Project</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Detection Source</th>
+                    <th>CWE / OWASP Category</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="finding : ${findingsPage.content}">
+                    <td>
+                        <strong th:text="${finding.title}">Vulnerability Title</strong>
+                        <div class="text-muted extra-small" th:text="${finding.description}">Detailed description...</div>
+                        <div th:if="${finding.filePath}" class="extra-small font-monospace text-primary mt-1">
+                            <i class="bi bi-file-code me-1"></i><span th:text="${finding.filePath}">path/to/file.java</span>:<span th:text="${finding.lineNumber}">42</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge bg-light text-dark border" th:text="${finding.project != null ? finding.project.name : 'Unassigned'}">Project</span>
+                    </td>
+                    <td>
+                        <span class="badge badge-critical" th:if="${finding.severity.name() == 'CRITICAL'}">CRITICAL</span>
+                        <span class="badge badge-high" th:if="${finding.severity.name() == 'HIGH'}">HIGH</span>
+                        <span class="badge badge-medium" th:if="${finding.severity.name() == 'MEDIUM'}">MEDIUM</span>
+                        <span class="badge badge-low" th:if="${finding.severity.name() == 'LOW'}">LOW</span>
+                    </td>
+                    <td>
+                        <span class="badge badge-resolved" th:if="${finding.status.name() == 'RESOLVED'}">RESOLVED</span>
+                        <span class="badge bg-danger" th:if="${finding.status.name() == 'OPEN'}">OPEN</span>
+                    </td>
+                    <td><span class="badge bg-dark" th:text="${finding.detectionSource}">Source</span></td>
+                    <td>
+                        <div class="small font-monospace" th:text="${finding.cweId}">CWE-89</div>
+                        <div class="extra-small text-muted" th:text="${finding.owaspCategory}">Category</div>
+                    </td>
+                    <td class="text-end">
+                        <button th:if="${finding.status.name() == 'OPEN'}" 
+                                sec:authorize="hasAnyRole('ADMIN', 'DEVELOPER')"
+                                class="btn btn-sm btn-outline-success" 
+                                data-bs-toggle="modal" 
+                                th:data-bs-target="'#resolveModal-' + ${finding.id}">
+                            <i class="bi bi-check-lg"></i> Resolve
+                        </button>
+                        <span th:if="${finding.status.name() == 'OPEN'}" sec:authorize="hasRole('AUDITOR')" class="text-muted small">Read-Only</span>
+                        <span th:if="${finding.status.name() == 'RESOLVED'}" class="text-success small fw-bold"><i class="bi bi-check-all"></i> Fixed</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Resolve Modals -->
+    <div th:each="finding : ${findingsPage.content}" class="modal fade" th:id="'resolveModal-' + ${finding.id}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form th:action="@{/findings/{id}/resolve(id=${finding.id})}" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Mark Finding as Resolved</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-2"><strong>Finding:</strong> <span th:text="${finding.title}">Finding</span></p>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Resolution Notes / Fix Details <span class="text-danger">*</span></label>
+                            <textarea name="resolutionNotes" class="form-control" rows="3" placeholder="Describe the remediation applied (e.g. upgraded library version, sanitized user input)..." required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success fw-bold px-3">Confirm Resolution</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

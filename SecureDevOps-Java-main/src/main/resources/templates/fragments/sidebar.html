@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<div th:fragment="sidebar" id="sidebar-wrapper">
+    <div class="sidebar-heading">
+        <i class="bi bi-shield-lock-fill text-info me-2 fs-4"></i>
+        <span>SecureDevOps</span>
+    </div>
+
+    <!-- ADMINISTRATOR MODULES -->
+    <div class="list-group list-group-flush py-3" sec:authorize="hasRole('ADMIN')">
+        <div class="px-3 pb-1 text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 0.08em;">Administration</div>
+        <a th:href="@{/admin/dashboard}" class="list-group-item list-group-item-action nav-link-item" data-path="/admin/dashboard">
+            <i class="bi bi-shield-shaded"></i> <span>Admin Control Plane</span>
+        </a>
+        <a th:href="@{/admin/users}" class="list-group-item list-group-item-action nav-link-item" data-path="/admin/users">
+            <i class="bi bi-people-fill"></i> <span>User & RBAC Directory</span>
+        </a>
+        <a th:href="@{/settings}" class="list-group-item list-group-item-action nav-link-item" data-path="/settings">
+            <i class="bi bi-gear-fill"></i> <span>Tool Integrations</span>
+        </a>
+        <a th:href="@{/audit-logs}" class="list-group-item list-group-item-action nav-link-item" data-path="/audit-logs">
+            <i class="bi bi-journal-text"></i> <span>System Audit Logs</span>
+        </a>
+
+        <div class="px-3 pt-3 pb-1 text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 0.08em;">Operations</div>
+        <a th:href="@{/projects}" class="list-group-item list-group-item-action nav-link-item" data-path="/projects">
+            <i class="bi bi-folder2-open"></i> <span>My Projects</span>
+        </a>
+        <a th:href="@{/findings}" class="list-group-item list-group-item-action nav-link-item" data-path="/findings">
+            <i class="bi bi-bug"></i> <span>Security Findings</span>
+        </a>
+        <a th:href="@{/pipelines}" class="list-group-item list-group-item-action nav-link-item" data-path="/pipelines">
+            <i class="bi bi-diagram-3"></i> <span>CI/CD Pipelines</span>
+        </a>
+        <a th:href="@{/deployments}" class="list-group-item list-group-item-action nav-link-item" data-path="/deployments">
+            <i class="bi bi-box-seam"></i> <span>Deployments</span>
+        </a>
+        <a th:href="@{/reports}" class="list-group-item list-group-item-action nav-link-item" data-path="/reports">
+            <i class="bi bi-file-earmark-pdf"></i> <span>Compliance Reports</span>
+        </a>
+    </div>
+
+    <!-- AUDITOR MODULES -->
+    <div class="list-group list-group-flush py-3" sec:authorize="hasRole('AUDITOR')">
+        <div class="px-3 pb-1 text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 0.08em;">Compliance & Audit</div>
+        <a th:href="@{/auditor/dashboard}" class="list-group-item list-group-item-action nav-link-item" data-path="/auditor/dashboard">
+            <i class="bi bi-eye-fill"></i> <span>Auditor Dashboard</span>
+        </a>
+        <a th:href="@{/auditor/compliance}" class="list-group-item list-group-item-action nav-link-item" data-path="/auditor/compliance">
+            <i class="bi bi-clipboard2-pulse"></i> <span>Compliance Matrix</span>
+        </a>
+        <a th:href="@{/reports}" class="list-group-item list-group-item-action nav-link-item" data-path="/reports">
+            <i class="bi bi-file-earmark-pdf"></i> <span>Audit Reports (PDF)</span>
+        </a>
+        <a th:href="@{/audit-logs}" class="list-group-item list-group-item-action nav-link-item" data-path="/audit-logs">
+            <i class="bi bi-journal-check"></i> <span>Immutable Audit Trail</span>
+        </a>
+
+        <div class="px-3 pt-3 pb-1 text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 0.08em;">Read-Only Evidence</div>
+        <a th:href="@{/projects}" class="list-group-item list-group-item-action nav-link-item" data-path="/projects">
+            <i class="bi bi-folder2-open"></i> <span>Projects (Read-Only)</span>
+        </a>
+        <a th:href="@{/findings}" class="list-group-item list-group-item-action nav-link-item" data-path="/findings">
+            <i class="bi bi-bug"></i> <span>Findings Inspection</span>
+        </a>
+        <a th:href="@{/pipelines}" class="list-group-item list-group-item-action nav-link-item" data-path="/pipelines">
+            <i class="bi bi-diagram-3"></i> <span>Pipeline Evidence</span>
+        </a>
+        <a th:href="@{/deployments}" class="list-group-item list-group-item-action nav-link-item" data-path="/deployments">
+            <i class="bi bi-box-seam"></i> <span>Deployment Inventory</span>
+        </a>
+    </div>
+
+    <!-- DEVELOPER MODULES -->
+    <div class="list-group list-group-flush py-3" sec:authorize="hasRole('DEVELOPER')">
+        <a th:href="@{/dashboard}" class="list-group-item list-group-item-action nav-link-item" data-path="/dashboard">
+            <i class="bi bi-speedometer2"></i> <span>Dashboard</span>
+        </a>
+        <a th:href="@{/projects}" class="list-group-item list-group-item-action nav-link-item" data-path="/projects">
+            <i class="bi bi-folder2-open"></i> <span>Projects</span>
+        </a>
+        <a th:href="@{/findings}" class="list-group-item list-group-item-action nav-link-item" data-path="/findings">
+            <i class="bi bi-bug"></i> <span>Security Findings</span>
+        </a>
+        <a th:href="@{/pipelines}" class="list-group-item list-group-item-action nav-link-item" data-path="/pipelines">
+            <i class="bi bi-diagram-3"></i> <span>CI/CD Pipelines</span>
+        </a>
+        <a th:href="@{/deployments}" class="list-group-item list-group-item-action nav-link-item" data-path="/deployments">
+            <i class="bi bi-box-seam"></i> <span>Deployments</span>
+        </a>
+        <a th:href="@{/reports}" class="list-group-item list-group-item-action nav-link-item" data-path="/reports">
+            <i class="bi bi-file-earmark-pdf"></i> <span>Security Reports</span>
+        </a>
+        <a th:href="@{/audit-logs}" class="list-group-item list-group-item-action nav-link-item" data-path="/audit-logs">
+            <i class="bi bi-journal-text"></i> <span>Audit Logs</span>
+        </a>
+        <a th:href="@{/settings}" class="list-group-item list-group-item-action nav-link-item" data-path="/settings">
+            <i class="bi bi-gear-fill"></i> <span>Integrations & Settings</span>
+        </a>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const currentPath = window.location.pathname;
+            document.querySelectorAll(".nav-link-item").forEach(item => {
+                const path = item.getAttribute("data-path");
+                if (currentPath === path || (path !== "/dashboard" && path !== "/admin/dashboard" && path !== "/auditor/dashboard" && currentPath.startsWith(path))) {
+                    item.classList.add("active");
+                }
+            });
+        });
+    </script>
+</div>
+</body>
+</html>

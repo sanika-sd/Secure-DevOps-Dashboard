@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title th:text="${isEdit != null ? 'Edit Project' : 'Create Project'} + ' - SecureDevOps'"></title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="row justify-content-center">
+        <div class="col-md-9">
+            <div class="card stat-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                    <div>
+                        <h3 class="fw-bold mb-1" th:text="${isEdit != null ? 'Edit Project Details' : '+ Register New Project'}">Register New Project</h3>
+                        <p class="text-muted small mb-0">Configure project details and optional DevSecOps tool integrations.</p>
+                    </div>
+                    <a th:href="@{/projects}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Back to Projects</a>
+                </div>
+
+                <form th:action="${isEdit != null ? '/projects/' + projectDto.id + '/edit' : '/projects'}"
+                      th:object="${projectDto}" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                    <!-- General Information Section -->
+                    <h5 class="fw-bold text-primary mb-3"><i class="bi bi-info-circle me-1"></i> Core Project Details</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-8">
+                            <label for="name" class="form-label fw-bold">Project Name <span class="text-danger">*</span></label>
+                            <input type="text" id="name" th:field="*{name}" class="form-control" th:classappend="${#fields.hasErrors('name')} ? 'is-invalid' : ''" placeholder="e.g. E-Commerce Payment Service" required>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Name error</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="technology" class="form-label fw-bold">Technology / Stack</label>
+                            <select id="technology" th:field="*{technology}" class="form-select">
+                                <option value="Java">Java / Spring Boot</option>
+                                <option value="Node.js">Node.js / Express</option>
+                                <option value="Python">Python / Django</option>
+                                <option value="Go">Go / Golang</option>
+                                <option value="DotNet">.NET / C#</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="description" class="form-label fw-bold">Description</label>
+                            <textarea id="description" th:field="*{description}" class="form-control" rows="2" placeholder="Brief explanation of project scope and architecture..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Git Repository Details -->
+                    <h5 class="fw-bold text-primary mb-3"><i class="bi bi-git me-1"></i> Repository Configuration</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-8">
+                            <label for="gitRepositoryUrl" class="form-label fw-bold">Git Repository URL</label>
+                            <input type="url" id="gitRepositoryUrl" th:field="*{gitRepositoryUrl}" class="form-control" placeholder="https://github.com/organization/repository.git">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="defaultBranch" class="form-label fw-bold">Default Branch</label>
+                            <input type="text" id="defaultBranch" th:field="*{defaultBranch}" class="form-control" placeholder="main">
+                        </div>
+                    </div>
+
+                    <!-- Optional Integration Fields Section -->
+                    <div class="p-3 bg-light rounded-3 mb-4 border">
+                        <h5 class="fw-bold text-dark mb-2"><i class="bi bi-plug-fill text-info me-1"></i> DevSecOps Tool Integration Keys (Optional)</h5>
+                        <p class="text-muted small mb-3">You can leave these blank initially and update them later when tools are configured.</p>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="sonarProjectKey" class="form-label small fw-bold">SonarQube Project Key</label>
+                                <input type="text" id="sonarProjectKey" th:field="*{sonarProjectKey}" class="form-control form-control-sm" placeholder="sonar-project-key">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="jenkinsJobName" class="form-label small fw-bold">Jenkins Pipeline Job Name</label>
+                                <input type="text" id="jenkinsJobName" th:field="*{jenkinsJobName}" class="form-control form-control-sm" placeholder="job-payment-service">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="applicationUrl" class="form-label small fw-bold">Application URL (for DAST/ZAP)</label>
+                                <input type="url" id="applicationUrl" th:field="*{applicationUrl}" class="form-control form-control-sm" placeholder="https://app.internal.local">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a th:href="@{/projects}" class="btn btn-light border px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4 shadow-sm" th:text="${isEdit != null ? 'Update Project' : 'Save & Register Project'}">Save Project</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

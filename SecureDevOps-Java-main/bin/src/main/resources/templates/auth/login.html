@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - SecureDevOps Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #0B132B 0%, #1C2541 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Inter', sans-serif;
+            padding: 2rem 1rem;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 500px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.98);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+        }
+    </style>
+</head>
+<body>
+<div class="card login-card p-4 p-md-5">
+    <div class="text-center mb-4">
+        <div class="display-6 fw-bold text-dark mb-1">
+            <i class="bi bi-shield-lock-fill text-primary"></i> SecureDevOps
+        </div>
+        <p class="text-muted small">Centralized Security Control Plane Login</p>
+    </div>
+
+    <!-- Registration success alert with role-based account information -->
+    <div th:if="${registrationSuccess}" class="alert alert-success small shadow-sm p-3 mb-3">
+        <div class="d-flex align-items-start">
+            <i class="bi bi-check-circle-fill me-2 fs-5 mt-1"></i>
+            <div class="w-100">
+                <div class="fw-bold" th:text="${registrationSuccess}">Account created successfully! You can now log in.</div>
+
+                <div th:if="${registeredRole != null}" class="mt-2 pt-2 border-top border-success-subtle">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+                        <span>
+                            <strong>User:</strong> <code th:text="${registeredUsername}">user</code>
+                            <span th:if="${registeredEmail}" class="text-muted"> (<span th:text="${registeredEmail}">email</span>)</span>
+                        </span>
+                        <span class="badge" th:classappend="${registeredRole.badgeClass}">
+                            <i class="bi me-1" th:classappend="${registeredRole.iconClass}"></i>
+                            <span th:text="${registeredRole.displayName + ' (' + registeredRole.name() + ')'}">Role</span>
+                        </span>
+                    </div>
+                    <div class="mb-1">
+                        <strong>Access Level:</strong> <span th:text="${registeredRole.accessLevel}">Access Level</span>
+                    </div>
+                    <div class="text-dark mb-1" th:text="${registeredRole.description}">Role description</div>
+                    <ul class="mb-1 ps-3">
+                        <li th:each="perm : ${registeredRole.permissions}" th:text="${perm}">Permission</li>
+                    </ul>
+                    <div class="text-muted" style="font-size: 0.8rem;">
+                        <i class="bi bi-shield-exclamation me-1"></i>
+                        <span th:text="${registeredRole.governanceNote}">Governance note</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login error alert -->
+    <div th:if="${param.error}" class="alert alert-danger py-2 small shadow-sm d-flex align-items-center">
+        <i class="bi bi-exclamation-circle-fill me-2 fs-5"></i>
+        <div>Invalid credentials. Please verify your username/email and password.</div>
+    </div>
+
+    <!-- Role mismatch error alert -->
+    <div th:if="${param.roleError}" class="alert alert-warning py-2 small shadow-sm d-flex align-items-start">
+        <i class="bi bi-shield-exclamation me-2 fs-5"></i>
+        <div th:text="${roleErrorMessage != null ? roleErrorMessage : 'Selected role does not match your registered account role. Please choose the matching role.'}">
+            Selected role does not match your registered account role.
+        </div>
+    </div>
+
+    <!-- Logout message alert -->
+    <div th:if="${param.logout}" class="alert alert-info py-2 small shadow-sm d-flex align-items-center">
+        <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+        <div>Logged out successfully.</div>
+    </div>
+
+    <form th:action="@{/login}" method="post">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+        <div class="mb-3">
+            <label class="form-label font-weight-bold small d-block">Select Role to Sign In</label>
+            <div class="row g-2" role="radiogroup" aria-label="Account Role">
+                <div class="col-4" th:each="r : ${roles}">
+                    <input type="radio"
+                           class="btn-check"
+                           name="loginRole"
+                           th:id="'login-role-' + ${r.name()}"
+                           th:value="${r.name()}"
+                           th:checked="${registeredRole != null ? registeredRole.name() == r.name() : (attemptedRole != null ? attemptedRole == r.name() : r.name() == 'ROLE_DEVELOPER')}"
+                           required>
+                    <label class="btn btn-outline-primary w-100 py-2 px-1 d-flex flex-column align-items-center gap-1"
+                           th:for="'login-role-' + ${r.name()}"
+                           style="border-radius: 10px;">
+                        <i class="bi fs-5" th:classappend="${r.iconClass}"></i>
+                        <span class="small fw-semibold" th:text="${r.displayName}">Developer</span>
+                    </label>
+                </div>
+            </div>
+            <div class="form-text extra-small text-muted" style="font-size: 0.78rem;">Choose the role you registered with (Developer, Administrator, or Auditor).</div>
+        </div>
+        
+        <div class="mb-3">
+            <label for="username" class="form-label font-weight-bold small">Username or Email Address</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi bi-person-fill"></i></span>
+                <input type="text" id="username" name="username" class="form-control"
+                       th:value="${registeredUsername}"
+                       placeholder="Enter username or email" required autofocus>
+            </div>
+            <div class="form-text extra-small text-muted" style="font-size: 0.78rem;">You can sign in directly using the username or email address from registration.</div>
+        </div>
+        
+        <div class="mb-4">
+            <label for="password" class="form-label font-weight-bold small">Password</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi bi-key-fill"></i></span>
+                <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required>
+                <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility()"><i class="bi bi-eye" id="eyeIcon"></i></button>
+            </div>
+        </div>
+        
+        <button type="submit" class="btn btn-primary w-100 py-2 rounded-pill fw-bold shadow-sm">
+            Sign In <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+    </form>
+
+    <!-- New Registration Link -->
+    <div class="mt-4 pt-3 border-top text-center small">
+        <p class="text-muted mb-2">Need an Administrator, Developer, or Auditor account?</p>
+        <a th:href="@{/register}" class="btn btn-outline-primary btn-sm rounded-pill px-4 fw-bold">
+            <i class="bi bi-person-plus me-1"></i> Create Role-Based Account
+        </a>
+    </div>
+
+    <div class="mt-3 pt-2 text-center text-muted extra-small" style="font-size: 0.78rem;">
+        <span>Default Accounts: <code>admin</code> / <code>admin123</code> | <code>developer</code> / <code>admin123</code></span>
+    </div>
+</div>
+
+<script>
+    function togglePasswordVisibility() {
+        const pass = document.getElementById("password");
+        const icon = document.getElementById("eyeIcon");
+        if (pass.type === "password") {
+            pass.type = "text";
+            icon.classList.remove("bi-eye");
+            icon.classList.add("bi-eye-slash");
+        } else {
+            pass.type = "password";
+            icon.classList.remove("bi-eye-slash");
+            icon.classList.add("bi-eye");
+        }
+    }
+</script>
+</body>
+</html>

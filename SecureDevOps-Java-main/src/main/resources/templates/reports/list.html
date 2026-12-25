@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>PDF Reports - SecureDevOps Control Plane</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Automated PDF Security Reports</h2>
+            <p class="text-muted small mb-0">Generate and export official PDF compliance and audit documentation for stakeholders.</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- 1. Full Security Audit Report -->
+        <div class="col-md-6">
+            <div class="card stat-card p-4 h-100">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="fs-1 text-danger"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+                    <div>
+                        <h5 class="fw-bold mb-0">Full Security Audit Report</h5>
+                        <p class="text-muted small mb-0">Comprehensive vulnerability findings, severity matrix, and resolution notes.</p>
+                    </div>
+                </div>
+                <form th:action="@{/reports/download}" method="get" class="mt-auto">
+                    <input type="hidden" name="type" value="FULL_AUDIT" />
+                    <div class="mb-3">
+                        <select name="projectId" class="form-select form-select-sm">
+                            <option value="">-- All Projects Summary --</option>
+                            <option th:each="p : ${projects}" th:value="${p.id}" th:text="${p.name}">Project</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm">
+                        <i class="bi bi-download me-1"></i> Download PDF
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 2. OWASP Compliance Report -->
+        <div class="col-md-6">
+            <div class="card stat-card p-4 h-100">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="fs-1 text-primary"><i class="bi bi-shield-check"></i></div>
+                    <div>
+                        <h5 class="fw-bold mb-0">OWASP Top 10 Compliance Report</h5>
+                        <p class="text-muted small mb-0">Categorized mapping against OWASP Top 10 vulnerability classifications.</p>
+                    </div>
+                </div>
+                <form th:action="@{/reports/download}" method="get" class="mt-auto">
+                    <input type="hidden" name="type" value="OWASP_COMPLIANCE" />
+                    <div class="mb-3">
+                        <select name="projectId" class="form-select form-select-sm">
+                            <option value="">-- All Projects Summary --</option>
+                            <option th:each="p : ${projects}" th:value="${p.id}" th:text="${p.name}">Project</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm">
+                        <i class="bi bi-download me-1"></i> Download PDF
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. CWE Top 25 Report -->
+        <div class="col-md-6">
+            <div class="card stat-card p-4 h-100">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="fs-1 text-warning"><i class="bi bi-card-checklist"></i></div>
+                    <div>
+                        <h5 class="fw-bold mb-0">CWE Top 25 Vulnerability Report</h5>
+                        <p class="text-muted small mb-0">Detailed breakdown of Common Weakness Enumeration (CWE) findings.</p>
+                    </div>
+                </div>
+                <form th:action="@{/reports/download}" method="get" class="mt-auto">
+                    <input type="hidden" name="type" value="CWE_TOP_25" />
+                    <div class="mb-3">
+                        <select name="projectId" class="form-select form-select-sm">
+                            <option value="">-- All Projects Summary --</option>
+                            <option th:each="p : ${projects}" th:value="${p.id}" th:text="${p.name}">Project</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm">
+                        <i class="bi bi-download me-1"></i> Download PDF
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 4. CI/CD Pipeline Summary Report -->
+        <div class="col-md-6">
+            <div class="card stat-card p-4 h-100">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="fs-1 text-success"><i class="bi bi-diagram-3-fill"></i></div>
+                    <div>
+                        <h5 class="fw-bold mb-0">CI/CD Pipeline Execution Summary</h5>
+                        <p class="text-muted small mb-0">Build execution history, stage pass/fail metrics, and duration logs.</p>
+                    </div>
+                </div>
+                <form th:action="@{/reports/download}" method="get" class="mt-auto">
+                    <input type="hidden" name="type" value="PIPELINE_SUMMARY" />
+                    <div class="mb-3">
+                        <select name="projectId" class="form-select form-select-sm">
+                            <option value="">-- All Projects Summary --</option>
+                            <option th:each="p : ${projects}" th:value="${p.id}" th:text="${p.name}">Project</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm">
+                        <i class="bi bi-download me-1"></i> Download PDF
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

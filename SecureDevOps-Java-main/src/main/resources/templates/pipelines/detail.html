@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Pipeline Build Details - SecureDevOps Control Plane</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                Build Details <span class="text-primary" th:text="'#' + ${build.buildNumber}">#142</span>
+            </h2>
+            <p class="text-muted small mb-0">
+                Project: <strong th:text="${build.project != null ? build.project.name : 'Unknown'}">Project</strong> |
+                Job: <code th:text="${build.jenkinsJobName}">job-name</code> |
+                Duration: <span th:text="${build.durationSeconds + 's'}">180s</span>
+            </p>
+        </div>
+        <a th:href="@{/pipelines}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Back to Pipelines</a>
+    </div>
+
+    <!-- 8 Pipeline Stages Timeline -->
+    <div class="card stat-card p-4 mb-4">
+        <h5 class="fw-bold mb-4"><i class="bi bi-diagram-3-fill text-primary me-2"></i>8-Stage Execution Workflow</h5>
+        
+        <div class="row g-2">
+            <div th:each="stage : ${build.stages}" class="col-md-3">
+                <div class="p-3 border rounded-3 text-center"
+                     th:classappend="${stage.status.name() == 'SUCCESS' ? 'bg-success-subtle border-success' : (stage.status.name() == 'FAILED' ? 'bg-danger-subtle border-danger' : 'bg-light')}">
+                    <div class="fw-bold small mb-1" th:text="${stage.stageName}">1. Checkout</div>
+                    <div>
+                        <span class="badge bg-success" th:if="${stage.status.name() == 'SUCCESS'}">PASSED</span>
+                        <span class="badge bg-danger" th:if="${stage.status.name() == 'FAILED'}">FAILED</span>
+                        <span class="badge bg-secondary" th:if="${stage.status.name() == 'SKIPPED'}">SKIPPED</span>
+                    </div>
+                    <div class="extra-small text-muted mt-2" th:text="${stage.durationSeconds + 's'}">12s</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Execution Logs Console View -->
+    <div class="card stat-card p-4 bg-dark text-light font-monospace">
+        <div class="d-flex justify-content-between align-items-center mb-3 text-white border-bottom border-secondary pb-2">
+            <h6 class="fw-bold mb-0"><i class="bi bi-terminal-fill me-2 text-success"></i>Console Execution Log</h6>
+            <span class="badge bg-secondary">UTF-8</span>
+        </div>
+        <pre class="mb-0 text-light" style="max-height: 400px; overflow-y: auto; font-size: 0.85rem;" th:text="${build.logs}">
+[INFO] Starting execution for pipeline build...
+[STAGE 1] Checkout repository branch 'main'... SUCCESS
+[STAGE 2] Compile Java sources and assemble JAR... SUCCESS
+[STAGE 3] Running 48 Unit Tests... PASSED (0 failures)
+[STAGE 4] SonarQube SAST scan completed... PASSED
+[STAGE 5] OWASP Dependency Check analyzed pom.xml... PASSED
+[STAGE 6] Docker image build securedevops/payment-service:v1.4.2... PASSED
+[STAGE 7] Deploy container payment-service-prod... PASSED
+[STAGE 8] OWASP ZAP DAST active scan completed... PASSED
+[BUILD SUCCESS] Pipeline completed in 185s.
+        </pre>
+    </div>
+</div>
+</body>
+</html>

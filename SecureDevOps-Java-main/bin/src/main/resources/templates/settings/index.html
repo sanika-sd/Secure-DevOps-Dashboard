@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Integrations & Settings - SecureDevOps Control Plane</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">DevSecOps Integrations & System Settings</h2>
+            <p class="text-muted small mb-0">Configure external security scanner endpoints, API authentication credentials, operation modes, and test live connectivity.</p>
+        </div>
+    </div>
+
+    <!-- Success Feedback Alert -->
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show shadow-sm d-flex align-items-center" role="alert">
+        <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+        <div th:text="${successMessage}">Settings saved successfully!</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-pills mb-4" id="settingsTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-bold" id="tools-tab" data-bs-toggle="tab" data-bs-target="#tools-pane" type="button" role="tab">
+                <i class="bi bi-cpu-fill me-1"></i> Security Tool Integrations
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold" id="preferences-tab" data-bs-toggle="tab" data-bs-target="#preferences-pane" type="button" role="tab">
+                <i class="bi bi-sliders me-1"></i> Dashboard & Telemetry Preferences
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold" id="users-tab" data-bs-toggle="tab" data-bs-target="#users-pane" type="button" role="tab">
+                <i class="bi bi-people-fill me-1"></i> User Accounts & RBAC Roles
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="settingsTabContent">
+        <!-- ========================================== -->
+        <!-- TAB 1: SECURITY TOOL INTEGRATIONS -->
+        <!-- ========================================== -->
+        <div class="tab-pane fade show active" id="tools-pane" role="tabpanel">
+            <form th:action="@{/settings/save}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                <div class="row g-4">
+                    <!-- 1. SonarQube SAST -->
+                    <div class="col-md-6">
+                        <div class="card stat-card p-4 h-100 border-start border-4 border-primary">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="fs-4 text-primary"><i class="bi bi-shield-check"></i></div>
+                                    <h5 class="fw-bold mb-0">SonarQube SAST</h5>
+                                </div>
+                                <span class="badge bg-success" th:if="${integrations[0].status == 'CONNECTED'}"><i class="bi bi-wifi me-1"></i> CONNECTED</span>
+                                <span class="badge bg-warning text-dark" th:if="${integrations[0].status == 'MOCK_MODE_ACTIVE'}"><i class="bi bi-shield-lock me-1"></i> MOCK FALLBACK</span>
+                                <span class="badge bg-danger" th:if="${integrations[0].status == 'DISCONNECTED'}"><i class="bi bi-wifi-off me-1"></i> DISCONNECTED</span>
+                            </div>
+                            <p class="text-muted extra-small mb-3">Static Application Security Testing engine analyzing source code for vulnerabilities and security hotspots.</p>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">SonarQube Server URL</label>
+                                <input type="text" class="form-control form-control-sm font-monospace" id="sonar-url-input" name="sonarqube.url" th:value="${settings['sonarqube.url'] != null ? settings['sonarqube.url'] : 'http://localhost:9000'}" required />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">API Authentication Token</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="password" class="form-control font-monospace" id="sonar-token-input" name="sonarqube.token" th:value="${settings['sonarqube.token'] != null ? settings['sonarqube.token'] : 'sqp_demo_token'}" />
+                                    <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('sonar-token-input')"><i class="bi bi-eye"></i></button>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Operation Mode</label>
+                                <select class="form-select form-select-sm" id="sonar-mode-input" name="sonarqube.mode">
+                                    <option value="AUTO" th:selected="${settings['sonarqube.mode'] == null or settings['sonarqube.mode'] == 'AUTO'}">AUTO - Connect if Live, Fallback to Mock</option>
+                                    <option value="MOCK" th:selected="${settings['sonarqube.mode'] == 'MOCK'}">MOCK - Force Local Simulation Mode</option>
+                                    <option value="LIVE" th:selected="${settings['sonarqube.mode'] == 'LIVE'}">LIVE - Strict Live Server (Fail if Offline)</option>
+                                </select>
+                            </div>
+
+                            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                                <button type="button" class="btn btn-sm btn-outline-primary btn-test-conn" data-tool="sonarqube" data-url-id="sonar-url-input" data-token-id="sonar-token-input">
+                                    <i class="bi bi-broadcast me-1"></i> Test Connection
+                                </button>
+                                <div id="feedback-sonarqube" class="extra-small"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Jenkins CI/CD -->
+                    <div class="col-md-6">
+                        <div class="card stat-card p-4 h-100 border-start border-4 border-info">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="fs-4 text-info"><i class="bi bi-diagram-3"></i></div>
+                                    <h5 class="fw-bold mb-0">Jenkins CI/CD Pipeline</h5>
+                                </div>
+                                <span class="badge bg-success" th:if="${integrations[1].status == 'CONNECTED'}"><i class="bi bi-wifi me-1"></i> CONNECTED</span>
+                                <span class="badge bg-info text-white" th:if="${integrations[1].status == 'DEMO_MODE_ACTIVE'}"><i class="bi bi-play-circle me-1"></i> SIMULATOR ACTIVE</span>
+                                <span class="badge bg-danger" th:if="${integrations[1].status == 'DISCONNECTED'}"><i class="bi bi-wifi-off me-1"></i> DISCONNECTED</span>
+                            </div>
+                            <p class="text-muted extra-small mb-3">Automation server orchestrating the 8-stage SecureDevOps deployment and testing pipeline.</p>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Jenkins Master URL</label>
+                                <input type="text" class="form-control form-control-sm font-monospace" id="jenkins-url-input" name="jenkins.url" th:value="${settings['jenkins.url'] != null ? settings['jenkins.url'] : 'http://localhost:8080/jenkins'}" required />
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small fw-bold">Username</label>
+                                    <input type="text" class="form-control form-control-sm" id="jenkins-user-input" name="jenkins.username" th:value="${settings['jenkins.username'] != null ? settings['jenkins.username'] : 'admin'}" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-bold">API Token</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="password" class="form-control font-monospace" id="jenkins-token-input" name="jenkins.token" th:value="${settings['jenkins.token'] != null ? settings['jenkins.token'] : 'demo_token'}" />
+                                        <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('jenkins-token-input')"><i class="bi bi-eye"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Operation Mode</label>
+                                <select class="form-select form-select-sm" id="jenkins-mode-input" name="jenkins.mode">
+                                    <option value="AUTO" th:selected="${settings['jenkins.mode'] == null or settings['jenkins.mode'] == 'AUTO'}">AUTO - Connect if Live, Fallback to Simulator</option>
+                                    <option value="MOCK" th:selected="${settings['jenkins.mode'] == 'MOCK'}">MOCK - Force Local 8-Stage Simulator</option>
+                                    <option value="LIVE" th:selected="${settings['jenkins.mode'] == 'LIVE'}">LIVE - Strict Live Server (Fail if Offline)</option>
+                                </select>
+                            </div>
+
+                            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                                <button type="button" class="btn btn-sm btn-outline-info btn-test-conn" data-tool="jenkins" data-url-id="jenkins-url-input" data-token-id="jenkins-token-input" data-user-id="jenkins-user-input">
+                                    <i class="bi bi-broadcast me-1"></i> Test Connection
+                                </button>
+                                <div id="feedback-jenkins" class="extra-small"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. OWASP ZAP DAST -->
+                    <div class="col-md-6">
+                        <div class="card stat-card p-4 h-100 border-start border-4 border-danger">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="fs-4 text-danger"><i class="bi bi-lightning-charge-fill"></i></div>
+                                    <h5 class="fw-bold mb-0">OWASP ZAP DAST</h5>
+                                </div>
+                                <span class="badge bg-success" th:if="${integrations[2].status == 'CONNECTED'}"><i class="bi bi-wifi me-1"></i> CONNECTED</span>
+                                <span class="badge bg-warning text-dark" th:if="${integrations[2].status == 'MOCK_MODE_ACTIVE'}"><i class="bi bi-shield-lock me-1"></i> MOCK FALLBACK</span>
+                                <span class="badge bg-danger" th:if="${integrations[2].status == 'DISCONNECTED'}"><i class="bi bi-wifi-off me-1"></i> DISCONNECTED</span>
+                            </div>
+                            <p class="text-muted extra-small mb-3">Dynamic Application Security Testing daemon executing automated active scans against staging web endpoints.</p>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">ZAP Daemon Endpoint URL</label>
+                                <input type="text" class="form-control form-control-sm font-monospace" id="zap-url-input" name="zap.url" th:value="${settings['zap.url'] != null ? settings['zap.url'] : 'http://localhost:8090'}" required />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">ZAP API Key</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="password" class="form-control font-monospace" id="zap-key-input" name="zap.apiKey" th:value="${settings['zap.apiKey'] != null ? settings['zap.apiKey'] : 'zap_demo_key'}" />
+                                    <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('zap-key-input')"><i class="bi bi-eye"></i></button>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Operation Mode</label>
+                                <select class="form-select form-select-sm" id="zap-mode-input" name="zap.mode">
+                                    <option value="AUTO" th:selected="${settings['zap.mode'] == null or settings['zap.mode'] == 'AUTO'}">AUTO - Connect if Live, Fallback to Mock</option>
+                                    <option value="MOCK" th:selected="${settings['zap.mode'] == 'MOCK'}">MOCK - Force Local Simulation Mode</option>
+                                    <option value="LIVE" th:selected="${settings['zap.mode'] == 'LIVE'}">LIVE - Strict Live Daemon (Fail if Offline)</option>
+                                </select>
+                            </div>
+
+                            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-test-conn" data-tool="zap" data-url-id="zap-url-input" data-token-id="zap-key-input">
+                                    <i class="bi bi-broadcast me-1"></i> Test Connection
+                                </button>
+                                <div id="feedback-zap" class="extra-small"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Docker Container Engine -->
+                    <div class="col-md-6">
+                        <div class="card stat-card p-4 h-100 border-start border-4 border-dark">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="fs-4 text-dark"><i class="bi bi-box-seam"></i></div>
+                                    <h5 class="fw-bold mb-0">Docker Engine Daemon</h5>
+                                </div>
+                                <span class="badge bg-success" th:if="${integrations[3].status == 'CONNECTED'}"><i class="bi bi-wifi me-1"></i> CONNECTED</span>
+                                <span class="badge bg-warning text-dark" th:if="${integrations[3].status == 'MOCK_MODE_ACTIVE'}"><i class="bi bi-shield-lock me-1"></i> SIMULATOR ACTIVE</span>
+                                <span class="badge bg-danger" th:if="${integrations[3].status == 'DISCONNECTED'}"><i class="bi bi-wifi-off me-1"></i> DISCONNECTED</span>
+                            </div>
+                            <p class="text-muted extra-small mb-3">Container runtime manager monitoring active service instances with real-time Start and Stop capabilities.</p>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Docker Host Socket / TCP Address</label>
+                                <input type="text" class="form-control form-control-sm font-monospace" id="docker-host-input" name="docker.host" th:value="${settings['docker.host'] != null ? settings['docker.host'] : 'tcp://localhost:2375'}" required />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Operation Mode</label>
+                                <select class="form-select form-select-sm" id="docker-mode-input" name="docker.mode">
+                                    <option value="AUTO" th:selected="${settings['docker.mode'] == null or settings['docker.mode'] == 'AUTO'}">AUTO - Connect to Socket, Fallback to Simulator</option>
+                                    <option value="MOCK" th:selected="${settings['docker.mode'] == 'MOCK'}">MOCK - Force Local Container Simulator</option>
+                                    <option value="LIVE" th:selected="${settings['docker.mode'] == 'LIVE'}">LIVE - Strict Live Daemon (Fail if Offline)</option>
+                                </select>
+                            </div>
+
+                            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                                <button type="button" class="btn btn-sm btn-outline-dark btn-test-conn" data-tool="docker" data-url-id="docker-host-input">
+                                    <i class="bi bi-broadcast me-1"></i> Test Connection
+                                </button>
+                                <div id="feedback-docker" class="extra-small"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. GitLeaks Secret Detection -->
+                    <div class="col-md-6">
+                        <div class="card stat-card p-4 h-100 border-start border-4 border-warning">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="fs-4 text-warning"><i class="bi bi-key-fill"></i></div>
+                                    <h5 class="fw-bold mb-0">GitLeaks Secrets Engine</h5>
+                                </div>
+                                <span class="badge bg-success" th:if="${integrations[4].status == 'CONNECTED'}"><i class="bi bi-wifi me-1"></i> CONNECTED</span>
+                                <span class="badge bg-warning text-dark" th:if="${integrations[4].status == 'MOCK_MODE_ACTIVE'}"><i class="bi bi-shield-lock me-1"></i> READY</span>
+                            </div>
+                            <p class="text-muted extra-small mb-3">Scans commit logs and codebase configurations for hardcoded secrets, API tokens, and AWS private credentials.</p>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Service Endpoint / Path</label>
+                                <input type="text" class="form-control form-control-sm font-monospace" id="gitleaks-url-input" name="gitleaks.url" th:value="${settings['gitleaks.url'] != null ? settings['gitleaks.url'] : 'http://localhost:8081'}" required />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Engine Mode</label>
+                                <select class="form-select form-select-sm" name="gitleaks.mode">
+                                    <option value="AUTO" selected>AUTO - Local Pattern Matcher (140+ Rules)</option>
+                                    <option value="LIVE">LIVE - External GitLeaks Server</option>
+                                </select>
+                            </div>
+
+                            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                                <button type="button" class="btn btn-sm btn-outline-warning text-dark btn-test-conn" data-tool="gitleaks" data-url-id="gitleaks-url-input">
+                                    <i class="bi bi-broadcast me-1"></i> Test Engine Readiness
+                                </button>
+                                <div id="feedback-gitleaks" class="extra-small"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 6. OWASP Dependency-Check -->
+                    <div class="col-md-6">
+                        <div class="card stat-card p-4 h-100 border-start border-4 border-secondary">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="fs-4 text-secondary"><i class="bi bi-box"></i></div>
+                                    <h5 class="fw-bold mb-0">OWASP Dependency-Check</h5>
+                                </div>
+                                <span class="badge bg-success" th:if="${integrations[5].status == 'CONNECTED'}"><i class="bi bi-wifi me-1"></i> CONNECTED</span>
+                                <span class="badge bg-warning text-dark" th:if="${integrations[5].status == 'MOCK_MODE_ACTIVE'}"><i class="bi bi-shield-lock me-1"></i> READY</span>
+                            </div>
+                            <p class="text-muted extra-small mb-3">Software Composition Analysis (SCA) detecting publicly disclosed vulnerabilities (CVEs) in project dependencies.</p>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">CVE Database Feed URL / Service</label>
+                                <input type="text" class="form-control form-control-sm font-monospace" id="depcheck-url-input" name="dependency-check.url" th:value="${settings['dependency-check.url'] != null ? settings['dependency-check.url'] : 'http://localhost:8082'}" required />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Engine Mode</label>
+                                <select class="form-select form-select-sm" name="dependency-check.mode">
+                                    <option value="AUTO" selected>AUTO - Synchronized NVD Vulnerability Feed</option>
+                                    <option value="LIVE">LIVE - External SCA Dependency Service</option>
+                                </select>
+                            </div>
+
+                            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                                <button type="button" class="btn btn-sm btn-outline-secondary btn-test-conn" data-tool="dependency-check" data-url-id="depcheck-url-input">
+                                    <i class="bi bi-broadcast me-1"></i> Test Database Readiness
+                                </button>
+                                <div id="feedback-dependency-check" class="extra-small"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card stat-card p-3 mt-4 bg-light d-flex flex-row justify-content-between align-items-center">
+                    <div>
+                        <strong class="text-dark"><i class="bi bi-save me-1"></i> Apply Configuration Changes</strong>
+                        <div class="text-muted extra-small">Updates are persisted immediately in the database and applied to all real-time scan operations.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary px-4 fw-bold shadow-sm">
+                        <i class="bi bi-check2-circle me-1"></i> Save All Integration Settings
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: SYSTEM & TELEMETRY PREFERENCES -->
+        <!-- ========================================== -->
+        <div class="tab-pane fade" id="preferences-pane" role="tabpanel">
+            <div class="card stat-card p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-sliders text-primary me-2"></i> Dashboard & Telemetry Preferences</h5>
+                <form th:action="@{/settings/save}" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Dashboard Telemetry Auto-Refresh Rate</label>
+                            <select class="form-select form-select-sm" name="system.refresh_interval">
+                                <option value="15" th:selected="${settings['system.refresh_interval'] == '15'}">Every 15 Seconds (Default - High Interactivity)</option>
+                                <option value="30" th:selected="${settings['system.refresh_interval'] == '30'}">Every 30 Seconds</option>
+                                <option value="60" th:selected="${settings['system.refresh_interval'] == '60'}">Every 60 Seconds</option>
+                                <option value="0" th:selected="${settings['system.refresh_interval'] == '0'}">Disabled (Manual Refresh Only)</option>
+                            </select>
+                            <div class="form-text extra-small">Sets the frequency at which the live dashboard and project details asynchronously refresh via AJAX.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Default Project Git Branch</label>
+                            <input type="text" class="form-control form-control-sm" name="system.default_branch" th:value="${settings['system.default_branch'] != null ? settings['system.default_branch'] : 'main'}" required />
+                            <div class="form-text extra-small">Pre-populated branch name when registering a new project repository.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Auto-Provision Telemetry on Project Creation</label>
+                            <select class="form-select form-select-sm" name="system.auto_telemetry">
+                                <option value="true" th:selected="${settings['system.auto_telemetry'] == null or settings['system.auto_telemetry'] == 'true'}">Enabled - Automatically provision initial scans, pipeline & container</option>
+                                <option value="false" th:selected="${settings['system.auto_telemetry'] == 'false'}">Disabled - Wait for manual scan trigger</option>
+                            </select>
+                            <div class="form-text extra-small">Ensures that newly registered projects instantly have findings, CI/CD stages, and Docker container status populated.</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-primary btn-sm px-4 fw-bold shadow-sm">
+                            <i class="bi bi-save me-1"></i> Save Preferences
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: USER ACCOUNTS & RBAC ROLES -->
+        <!-- ========================================== -->
+        <div class="tab-pane fade" id="users-pane" role="tabpanel">
+            <div class="card stat-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-1"><i class="bi bi-people text-primary me-2"></i> Registered User Accounts & Access Control</h5>
+                        <p class="text-muted extra-small mb-0">Role-Based Access Control (RBAC) overview of users registered in the system.</p>
+                    </div>
+                    <a th:href="@{/register}" class="btn btn-sm btn-outline-primary"><i class="bi bi-person-plus-fill me-1"></i> Register New User</a>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>User ID</th>
+                            <th>Username</th>
+                            <th>Full Name</th>
+                            <th>Email Address</th>
+                            <th>Assigned Role</th>
+                            <th>Account Status</th>
+                            <th>Created Timestamp</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="u : ${users}">
+                            <td><code th:text="${u.id}">u-admin-01</code></td>
+                            <td><strong class="text-dark" th:text="${u.username}">admin</strong></td>
+                            <td th:text="${u.fullName}">Administrator</td>
+                            <td class="font-monospace small text-muted" th:text="${u.email}">admin@securedevops.local</td>
+                            <td>
+                                <span class="badge" th:classappend="${u.role.badgeClass}">
+                                    <i class="bi me-1" th:classappend="${u.role.iconClass}"></i>
+                                    <span th:text="${u.role.name()}">ROLE</span>
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-success" th:if="${u.enabled}"><i class="bi bi-check-circle-fill me-1"></i> ACTIVE</span>
+                                <span class="badge bg-secondary" th:if="${not u.enabled}">DISABLED</span>
+                            </td>
+                            <td class="small text-muted" th:text="${#temporals.format(u.createdAt, 'yyyy-MM-dd HH:mm:ss')}">Timestamp</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="alert alert-light border mt-4 mb-0 extra-small">
+                    <strong><i class="bi bi-info-circle-fill text-info me-1"></i> Role Capabilities:</strong>
+                    <ul class="mb-0 mt-1">
+                        <li><strong>ROLE_ADMIN (Administrator):</strong> Unrestricted access across all dashboards, project management, scan execution, container controls, reports, settings configuration, and audit trails.</li>
+                        <li><strong>ROLE_DEVELOPER (Developer):</strong> Can create and manage projects, trigger CI/CD builds, inspect and resolve vulnerability findings, control deployment containers, and generate PDF compliance reports.</li>
+                        <li><strong>ROLE_AUDITOR (Auditor):</strong> Read-only oversight access to view dashboards, projects, security findings, pipeline histories, deployment status, and immutable audit trails, plus generate PDF compliance reports.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inline Script for Interactive AJAX Connection Testing & Password Visibility -->
+    <script>
+        function togglePasswordVisibility(inputId) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            input.type = (input.type === "password") ? "text" : "password";
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            document.querySelectorAll(".btn-test-conn").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    const tool = this.getAttribute("data-tool");
+                    const urlInputId = this.getAttribute("data-url-id");
+                    const tokenInputId = this.getAttribute("data-token-id");
+                    const userInputId = this.getAttribute("data-user-id");
+
+                    const url = urlInputId ? document.getElementById(urlInputId).value : "";
+                    const token = tokenInputId ? document.getElementById(tokenInputId).value : "";
+                    const username = userInputId ? document.getElementById(userInputId).value : "";
+
+                    const feedbackEl = document.getElementById("feedback-" + tool);
+                    if (!feedbackEl) return;
+
+                    const originalBtnHtml = this.innerHTML;
+                    this.disabled = true;
+                    this.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Testing...';
+                    feedbackEl.innerHTML = '<span class="text-muted"><i class="bi bi-hourglass-split"></i> Pinging service endpoint...</span>';
+
+                    fetch(`/api/settings/test/${tool}`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ url: url, token: token, username: username })
+                    })
+                    .then(res => {
+                        if (!res.ok) throw new Error("HTTP " + res.status);
+                        return res.json();
+                    })
+                    .then(data => {
+                        let badgeClass = "badge bg-success";
+                        let icon = '<i class="bi bi-check-circle-fill me-1"></i>';
+
+                        if (data.status === "MOCK_FALLBACK") {
+                            badgeClass = "badge bg-warning text-dark";
+                            icon = '<i class="bi bi-shield-lock me-1"></i>';
+                        } else if (!data.success || data.status === "FAILED") {
+                            badgeClass = "badge bg-danger";
+                            icon = '<i class="bi bi-x-circle-fill me-1"></i>';
+                        }
+
+                        feedbackEl.innerHTML = `
+                            <div class="mt-2 p-2 rounded border bg-white shadow-sm">
+                                <span class="${badgeClass}">${icon}${data.status} (${data.latencyMs}ms)</span>
+                                <div class="mt-1 small text-dark">${data.message}</div>
+                            </div>
+                        `;
+                    })
+                    .catch(err => {
+                        feedbackEl.innerHTML = `
+                            <div class="mt-2 p-2 rounded border bg-white shadow-sm text-danger">
+                                <span class="badge bg-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i> ERROR</span>
+                                <div class="mt-1 small">${err.message}</div>
+                            </div>
+                        `;
+                    })
+                    .finally(() => {
+                        this.disabled = false;
+                        this.innerHTML = originalBtnHtml;
+                    });
+                });
+            });
+        });
+    </script>
+</div>
+</body>
+</html>

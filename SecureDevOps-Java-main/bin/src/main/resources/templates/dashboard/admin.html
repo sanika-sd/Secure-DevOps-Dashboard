@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Administrator Dashboard - SecureDevOps Control Plane</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <!-- Administrator Banner -->
+    <div class="card border-0 shadow-sm mb-4 text-white" style="background: linear-gradient(135deg, #1b263b 0%, #415a77 100%); border-radius: 14px;">
+        <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-danger"><i class="bi bi-shield-shaded me-1"></i> ADMINISTRATOR (ROLE_ADMIN)</span>
+                    <span class="badge bg-light text-dark">Platform Governance & System Administration</span>
+                </div>
+                <h2 class="fw-bold mb-1">Administrator Control Plane</h2>
+                <p class="mb-0 opacity-75 small">
+                    Signed in as <strong th:text="${currentUsername}">admin</strong> · Manage user RBAC roles, external DevSecOps tool integrations, system audit logs, and your projects.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:href="@{/admin/users}" class="btn btn-light btn-sm rounded-pill px-3 fw-bold">
+                    <i class="bi bi-people-fill me-1 text-danger"></i> Manage Users & RBAC
+                </a>
+                <a th:href="@{/settings}" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-bold">
+                    <i class="bi bi-gear-fill me-1"></i> Tool Integrations
+                </a>
+                <a th:href="@{/projects/new}" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold">
+                    <i class="bi bi-plus-lg me-1"></i> + Create Project
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Admin Governance KPI Row (Distinct from Developer Vulnerability KPIs) -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card p-3 border-start border-4 border-danger">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="card-title">Platform Users (RBAC)</div>
+                        <div class="stat-value text-dark" th:text="${totalUsersCount}">0</div>
+                        <div class="extra-small text-muted">
+                            <span th:text="${adminCount}">0</span> Admin ·
+                            <span th:text="${developerCount}">0</span> Dev ·
+                            <span th:text="${auditorCount}">0</span> Auditor
+                        </div>
+                    </div>
+                    <div class="fs-1 text-danger"><i class="bi bi-people-fill"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3 border-start border-4 border-primary">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="card-title">My Projects</div>
+                        <div class="stat-value text-primary" id="stat-total-projects" th:text="${summary.totalProjects}">0</div>
+                        <div class="extra-small text-muted">Open findings: <span id="stat-total-vulns" th:text="${summary.totalVulnerabilities}">0</span></div>
+                    </div>
+                    <div class="fs-1 text-primary"><i class="bi bi-folder2-open"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3 border-start border-4 border-success">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="card-title">Security Integrations</div>
+                        <div class="stat-value text-success" th:text="${activeIntegrationsCount + ' / ' + #lists.size(integrations)}">6 / 6</div>
+                        <div class="extra-small text-muted">Scanners & CI/CD endpoints</div>
+                    </div>
+                    <div class="fs-1 text-success"><i class="bi bi-hdd-network-fill"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3 border-start border-4 border-dark">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="card-title">System Audit Events</div>
+                        <div class="stat-value text-dark" th:text="${totalAuditEvents}">0</div>
+                        <div class="extra-small text-muted">Running containers: <span id="stat-containers" th:text="${summary.runningContainers}">0</span></div>
+                    </div>
+                    <div class="fs-1 text-dark"><i class="bi bi-journal-check"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Module Row 1: User & RBAC Directory + Security Tool Integrations -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card stat-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-person-badge-fill text-danger me-2"></i>User Accounts & RBAC Governance</h5>
+                    <a th:href="@{/admin/users}" class="btn btn-sm btn-outline-danger">Manage Roles</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Username</th>
+                            <th>Full Name</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="u : ${users}">
+                            <td><strong th:text="${u.username}">admin</strong></td>
+                            <td class="small" th:text="${u.fullName}">System Administrator</td>
+                            <td>
+                                <span class="badge" th:classappend="${u.role.badgeClass}">
+                                    <i class="bi me-1" th:classappend="${u.role.iconClass}"></i>
+                                    <span th:text="${u.role.displayName}">Administrator</span>
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-success" th:if="${u.enabled}">ACTIVE</span>
+                                <span class="badge bg-secondary" th:if="${not u.enabled}">DISABLED</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card stat-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-cpu-fill text-primary me-2"></i>DevSecOps Tool Integrations</h5>
+                    <a th:href="@{/settings}" class="btn btn-sm btn-outline-primary">Configure Endpoints</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Integration Tool</th>
+                            <th>Endpoint</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="tool : ${integrations}">
+                            <td><strong th:text="${tool.toolName}">SonarQube</strong></td>
+                            <td class="font-monospace extra-small text-muted" th:text="${tool.url}">http://localhost:9000</td>
+                            <td>
+                                <span class="badge bg-success" th:if="${tool.status == 'CONNECTED'}">CONNECTED</span>
+                                <span class="badge bg-warning text-dark" th:if="${tool.status != 'CONNECTED' and tool.status != 'DISCONNECTED'}" th:text="${tool.status}">MOCK</span>
+                                <span class="badge bg-danger" th:if="${tool.status == 'DISCONNECTED'}">DISCONNECTED</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Module Row 2: My Created Projects + System Audit Log Stream -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card stat-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-folder-check text-primary me-2"></i>My Created Projects</h5>
+                    <a th:href="@{/projects}" class="btn btn-sm btn-outline-secondary">Open Projects</a>
+                </div>
+                <div th:if="${#lists.isEmpty(projects)}" class="empty-state py-4">
+                    <i class="bi bi-inbox empty-state-icon"></i>
+                    <p class="text-muted mb-2">You have <strong>0</strong> projects created yet.</p>
+                    <a th:href="@{/projects/new}" class="btn btn-sm btn-primary rounded-pill px-3">+ Create First Project</a>
+                </div>
+                <div th:if="${not #lists.isEmpty(projects)}" class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Tech</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="proj : ${projects}">
+                            <td>
+                                <strong th:text="${proj.name}">Project Name</strong>
+                                <div class="text-muted extra-small" th:text="${proj.defaultBranch}">main</div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border" th:text="${proj.technology}">Java</span></td>
+                            <td>
+                                <span class="badge bg-success" th:if="${proj.status.name() == 'ACTIVE'}">ACTIVE</span>
+                                <span class="badge bg-secondary" th:if="${proj.status.name() != 'ACTIVE'}" th:text="${proj.status}">STATUS</span>
+                            </td>
+                            <td>
+                                <a th:href="@{/projects/{id}(id=${proj.id})}" class="btn btn-sm btn-outline-primary">Details</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card stat-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-journal-text text-dark me-2"></i>System Audit Log Stream</h5>
+                    <a th:href="@{/audit-logs}" class="btn btn-sm btn-outline-secondary">Full Audit Log</a>
+                </div>
+                <div th:if="${#lists.isEmpty(auditLogs)}" class="text-muted small p-3 text-center">No audit events recorded yet.</div>
+                <ul th:if="${not #lists.isEmpty(auditLogs)}" class="list-group list-group-flush">
+                    <li th:each="log : ${auditLogs}" class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <strong class="small text-primary" th:text="${log.action}">ACTION</strong>
+                            <div class="extra-small text-muted" th:text="${log.details}">Details</div>
+                            <div class="extra-small text-muted font-monospace" th:text="${#temporals.format(log.timestamp, 'yyyy-MM-dd HH:mm:ss')}">Time</div>
+                        </div>
+                        <span class="badge bg-light text-dark border" th:text="${log.userName}">admin</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
